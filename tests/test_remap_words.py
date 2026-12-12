@@ -51,6 +51,22 @@ class RemapWordsTests(unittest.TestCase):
         self.assertEqual(output['captions'][-1]['startMs'], 2750)
         self.assertEqual(output['captions'][-1]['endMs'], 3000)
 
+    def test_nested_words_cannot_hide_cut(self):
+        source = {'duration': 5, 'words': [
+            {'start': 0, 'end': 3, 'text': 'long'},
+            {'start': 1, 'end': 1.2, 'text': 'inner'}]}
+        with self.assertRaisesRegex(ValueError, 'long'):
+            remap(source, {'clips': [{'start': 2, 'end': 4}]})
+
+    def test_touching_cuts_and_repeated_clip(self):
+        source = {'duration': 3, 'words': [
+            {'start': 0, 'end': 1, 'text': 'first'},
+            {'start': 1, 'end': 2, 'text': 'second'}]}
+        cuts = [{'start': 0, 'end': 1}, {'start': 1, 'end': 2}]
+        c = remap(source, {'clips': cuts + cuts[:1]})['captions']
+        self.assertEqual([(x['text'], x['clip_index']) for x in c],
+                         [('first', 0), ('second', 1), ('first', 2)])
+
     def test_invalid_input_is_rejected(self):
         source = {'duration': 10, 'words': [
             {'text': 'last', 'start': 9.5, 'end': 10}]}

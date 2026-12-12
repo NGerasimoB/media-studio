@@ -40,4 +40,10 @@ function stateAt(states, seconds, fps = 60) {
     [key, states[left][key] + (states[right][key] - states[left][key]) * fraction]));
 }
 
-module.exports = {simulateSlab, stateAt};
+// Support top = 360; the slab extends 41 units below its centre.
+function contactTime(states, fps = 60) {
+  const step = states.findIndex(({y}) => y + 41 >= 360 - 0.1);
+  return step < 0 ? Infinity : step / fps;
+}
+
+module.exports = {simulateSlab, stateAt, contactTime};

@@ -2,6 +2,7 @@
 from __future__ import annotations
 
 import argparse
+from bisect import bisect_left, bisect_right
 import json
 import math
 from pathlib import Path
@@ -24,12 +25,16 @@ def remap(transcript: dict, edit: dict) -> dict:
     if not isinstance(clips, list) or not clips:
         raise ValueError('clips must be a nonempty list')
     words = transcript['words']
+    starts, max_ends = [], []
     previous_start = -1.0
     for word in words:
         a, b = number(word['start'], 'word start'), number(word['end'], 'word end')
         if a < 0 or b < a or b > duration + 0.05 or a < previous_start:
             raise ValueError('Invalid or unsorted source word times')
         previous_start = a
+        starts.append(a)
+        # Earlier words can overlap later ones, so index the prefix maximum.
+        max_ends.append(max(b, max_ends[-1] if max_ends else b))
     captions, timeline, offset = [], [], 0.0
     for index, clip in enumerate(clips):
         if set(clip) - {'start', 'end', 'rate'}:
@@ -41,7 +46,11 @@ def remap(transcript: dict, edit: dict) -> dict:
         length = (end - start) / rate
         timeline.append({'index': index, 'source_start': start, 'source_end': end, 'rate': rate,
                          'output_start': offset, 'output_end': offset + length})
-        for word in words:
+        # Half-open cuts may repeat or be out of source order.
+        first = bisect_right(max_ends, start)
+        stop = bisect_left(starts, end)
+        for position in range(first, stop):
+            word = words[position]
             a, source_end = float(word['start']), float(word['end'])
             # Clamp only the validated ASR overshoot at source EOF, never at a cut.
             b = min(source_end, duration)
@@ -54,7 +63,14 @@ def remap(transcript: dict, edit: dict) -> dict:
                              'endMs': round(output_end * 1000), 'timestampMs': round(output_start * 1000),
                              'confidence': word.get('probability'), 'source_start': a, 'source_end': source_end,
                              'clip_index': index})
+            for key in ('speaker', 'review_speaker'):
+                if key in word:
+                    captions[-1][key] = word[key]
         offset += length
+    unaligned = [i for i, c in enumerate(captions) if c['endMs'] <= c['startMs']]
+    if unaligned:
+        print(f'Check ASR against speech: zero-length caption indices {unaligned[:10]} '
+              f'({len(unaligned)} total). Kept text; do not guess timings.', file=sys.stderr)
     return {'schema': 'media-studio.captions.v1', 'source': transcript.get('source'),
             'source_sha256': transcript.get('source_sha256'), 'duration': offset,
             'clips': timeline, 'captions': captions}

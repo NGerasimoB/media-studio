@@ -1,4 +1,6 @@
 interface:
   display_name: "Медиастудия"
-  short_description: "Монтаж, звук и анимация для длинных и коротких видео"
+  short_description: "Создание и монтаж готового видео и аудио"
   default_prompt: "Используй $media-studio: создай или отредактируй видео либо аудио по моему заданию и проверь готовый результат."
+policy:
+  allow_implicit_invocation: true
