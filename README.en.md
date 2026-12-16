@@ -2,7 +2,7 @@
 
 **Edit lessons, extract interview clips, caption speech and animate a voice-over.**
 
-Codex · 2026.12.13 · [Русский](README.md)
+Codex · 2026.12.17 · [Русский](README.md)
 
 [Features](#features) · [Install](#install) · [Commands](#commands) · [FAQ](#faq)
 
@@ -15,6 +15,8 @@ $media-studio Cut a vertical clip under 45 seconds from interview.mp4. Keep the 
 ```
 
 A vertical clip with the complete exchange, original voice and captions.
+
+Optional tools for complex scenes: [Motion Design](https://github.com/NGerasimoB/motion-design) for timing and choreography, Three.js for 3D, and the Remotion plugin for composition code. Media Studio handles editing and export.
 
 ## Why use it
 
@@ -105,6 +107,8 @@ Point to the moment and provide the source. Adjust the boundary and remap the af
 
 <details>
 <summary><strong>Change history</strong></summary>
+
+2026.12.17 · Added guidance on Motion Design, Three.js and Remotion.
 
 2026.12.13 · Added dialogue review, word-level captions and a visual toolkit.
 
